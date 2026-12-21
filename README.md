@@ -1,5 +1,9 @@
 # Tri Models · OpenCode 模型管理
 
+中文 · [English](README.en.md)
+
+插件加载时读取 OpenCode 界面语言。中文界面显示中文，其他语言显示英文。切换语言后如插件仍显示原语言，请在「设置 → 扩展 → 插件」重新加载 Tri Models。
+
 在 OpenCode Desktop 的 **设置 → 模型管理** 中管理一个 OpenAI 兼容网关，查询公开模型参数，按需检查接口能力。
 
 | 页面 | 功能 |

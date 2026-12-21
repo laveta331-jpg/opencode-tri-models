@@ -21,8 +21,10 @@ test('local chat, stream, tools, JSON and skipped trace',async t=>{
     res.end(JSON.stringify({choices:[{message}],model:body.model,usage:{total_tokens:12}}));
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>server.close());
-  const run=kind=>probe(`http://127.0.0.1:${server.address().port}/v1`,'fake','test',kind);
-  for(const k of ['basic','stream','tools','json'])assert.equal((await run(k)).pass,true);
-  assert.equal((await run('trace')).pass,null);
-  assert.equal(calls,4);
+  for(const locale of ['zh','en'])for(const k of ['basic','stream','tools','json','trace']){
+    const result=await probe(`http://127.0.0.1:${server.address().port}/v1`,'fake','test',k,locale);
+    assert.equal(result.pass,k==='trace'?null:true);
+    if(locale==='en')assert.doesNotMatch(result.detail,/[一-龥]/);
+  }
+  assert.equal(calls,8);
 });

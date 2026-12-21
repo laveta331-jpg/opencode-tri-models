@@ -24,5 +24,10 @@ test('custom provider settings round trip in isolated profile',t=>{
   assert.equal(def.defaultID,'custom/b');
   const del=call('delete',{revision:def.revision,id:'a'});
   assert.equal(del.models.length,1);
+  assert.match(call('delete',{revision:del.revision,id:'b',locale:'en'}).error,/default model/);
+  const edited=call('save',{revision:del.revision,id:'b',name:'模型 B',effort:'disabled',locale:'en'});
+  assert.equal(edited.models[0].name,'模型 B');
+  assert.equal(edited.models[0].effort,'disabled');
+  assert.equal(call('load').models[0].effort,'禁用');
   assert.equal(JSON.parse(fs.readFileSync(file)).providers.custom.settings.apiKey,'secret-test');
 });

@@ -15,10 +15,10 @@ function baseURL(value) {
   check(url && ['http:','https:'].includes(url.protocol) && !url.username && !url.password && !/[?#{}\\\s]/.test(value),'请填写完整 HTTP(S) 地址，不含密码、查询参数或片段');
   return url.href.replace(/\/+$/,'');
 }
-function summary(id, m) {
+function summary(id, m, locale) {
   const r = m.capabilities?.reasoning;
   return {id,name:m.name || id,context:m.limit?.context,output:m.limit?.output,
-    effort:r?.supported === false ? '禁用' : [...(r?.toggle?['off']:[]),...(r?.effort||[])].join(' / ')};
+    effort:r?.supported === false ? (locale==='en'?'disabled':'禁用') : [...(r?.toggle?['off']:[]),...(r?.effort||[])].join(' / ')};
 }
 async function discover(url,key) {
   check(!key?.startsWith('{'),'发现模型时请手动输入密钥，暂不解析密钥引用');
@@ -44,10 +44,10 @@ function edit(model,req) {
     (model.limit??={})[field]=+value;
   }
   check(!req.context || !req.output || +req.context>=+req.output,'最大输出不能超过上下文');
-  if(req.effort!==summary(req.id,model).effort) {
+  if(req.effort!==summary(req.id,model,req.locale).effort) {
     const caps=model.capabilities??={};
     if(!req.effort) delete caps.reasoning;
-    else if(req.effort==='禁用') caps.reasoning={supported:false};
+    else if(req.effort==='禁用'||/^disabled$/i.test(req.effort)) caps.reasoning={supported:false};
     else {
       const levels=[...new Set(req.effort.toLowerCase().split(/[,，\s/]+/).filter(Boolean))];
       check(levels.length && levels.every(v=>/^[a-z][a-z0-9_-]{0,30}$/.test(v)),'推理档位请用英文名称，以逗号分隔');
@@ -62,13 +62,13 @@ async function run(req) {
   check(provider?.package==='@opencode/ai/providers/openai-compatible','未找到全局 custom OpenAI 兼容供应商');
   const settings=provider.settings??={}, models=provider.models??={};
   const current=()=>({revision:hash(raw),url:settings.baseURL,hasKey:!!settings.apiKey,
-    defaultID:typeof cfg.model==='string'?cfg.model.split('#')[0]:'',models:Object.entries(models).map(([id,m])=>summary(id,m))});
+    defaultID:typeof cfg.model==='string'?cfg.model.split('#')[0]:'',models:Object.entries(models).map(([id,m])=>summary(id,m,req.locale))});
   if(req.action==='load') return current();
   check(req.revision===hash(raw),'配置已被修改，请刷新后重试');
   if(req.action==='probe') {
     check(validID(req.id)&&Object.hasOwn(models,req.id),'请重新选择已配置的模型');
     check(!settings.apiKey?.startsWith('{'),'体检暂不支持密钥引用');
-    return require('./probe.cjs')(baseURL(settings.baseURL),settings.apiKey,req.id,req.kind);
+    return require('./probe.cjs')(baseURL(settings.baseURL),settings.apiKey,req.id,req.kind,req.locale);
   }
   if(['discover','connect'].includes(req.action)) {
     const url=baseURL(req.url);
@@ -99,11 +99,41 @@ async function run(req) {
     check(read()===raw,'配置发生变化，请刷新后重试');
     fs.renameSync(tmp,file);
   } finally { fs.rmSync(tmp,{force:true}); }
-  return run({action:'load'});
+  return run({action:'load',locale:req.locale});
+}
+const errors={
+  '请填写完整 HTTP(S) 地址，不含密码、查询参数或片段':'Enter a full HTTP(S) URL without credentials, query parameters or fragments.',
+  '发现模型时请手动输入密钥，暂不解析密钥引用':'Enter an API key manually. Discovery cannot resolve key references.',
+  '无法连接，请检查地址、网络及证书（不跟随重定向）':'Check the URL, network and certificate. Redirects are blocked.',
+  '模型列表过大':'The model list is too large.',
+  '响应缺少 OpenAI 格式的 data 数组':'The response is missing the OpenAI-compatible data array.',
+  '请输入有效显示名称':'Enter a valid display name.',
+  '上下文及最大输出需填正整数或留空':'Use positive integers for context and max output, or leave them blank.',
+  '最大输出不能超过上下文':'Max output cannot exceed the context length.',
+  '推理档位请用英文名称，以逗号分隔':'Enter reasoning levels in English, separated by commas.',
+  '未找到全局 custom OpenAI 兼容供应商':'Configure the global OpenAI-compatible provider named custom first.',
+  '配置已被修改，请刷新后重试':'Settings changed. Refresh and retry.',
+  '配置发生变化，请刷新后重试':'Settings changed. Refresh and retry.',
+  '请重新选择已配置的模型':'Select a configured model again.',
+  '体检暂不支持密钥引用':'Health checks cannot resolve key references.',
+  'API Key 格式无效':'Invalid API key format.',
+  '地址已更改，请重新输入 API Key 以保护原密钥':'The URL changed. Re-enter the API key for this gateway.',
+  '模型 ID 无效':'Invalid model ID.',
+  '模型已存在或不存在，请刷新':'The model already exists or was removed. Refresh the list.',
+  '请先更换默认模型':'Choose a different default model first.',
+  '无效操作':'Invalid action.'
+};
+function feedback(e,locale){
+  const message=e instanceof Feedback?e.message:'操作失败，请检查配置文件和接口返回的 JSON 格式';
+  if(locale!=='en')return message;
+  const status=message.match(/^发现失败：HTTP (\d+)/);
+  if(status)return `Discovery failed (HTTP ${status[1]}). Check the API key and URL.`;
+  return errors[message]||'Check the configuration file and the JSON response from the gateway.';
 }
 function main() {
-  Promise.resolve().then(()=>run(JSON.parse(fs.readFileSync(0,'utf8'))))
-    .catch(e=>({error:e instanceof Feedback?e.message:'操作失败，请检查配置文件和接口返回的 JSON 格式'}))
+  let req;
+  Promise.resolve().then(()=>{req=JSON.parse(fs.readFileSync(0,'utf8'));return run(req);})
+    .catch(e=>({error:feedback(e,req?.locale)}))
     .then(result=>process.stdout.write(JSON.stringify(result)));
 }
 if(require.main===module)main();

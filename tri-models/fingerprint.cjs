@@ -43,19 +43,21 @@ const supports = model => !!route(model);
 
 async function check(text, model, _context, result) {
   const target = route(model);
-  const note = '参考环境为 Codex Low；' + (result?.effortApplied === false ? '本次未指定 Low；' : '') +
+  const en = _context?.locale === 'en';
+  const note = en ? 'Reference: Codex Low. Gateway and reasoning settings can affect results. This does not prove model substitution or degradation.' : '参考环境为 Codex Low；' + (result?.effortApplied === false ? '本次未指定 Low；' : '') +
     '网关和推理设置可影响行为，不能据此认定换模或降智。';
-  const unknown = reason => ({ pass: null, verdict: 'unknown', detail: `${reason}。${note}` });
-  if (!profile) return unknown('指纹库不可用');
-  if (!target) return unknown('声明型号未收录，不做跨库判断');
-  if (typeof text !== 'string' || !text.trim() || text.length > 16384) return unknown('回答为空或过长，无法预测');
+  const describe = reason => reason+(en?'. ':'。')+note;
+  const unknown = reason => ({ pass: null, verdict: 'unknown', detail: describe(reason) });
+  if (!profile) return unknown(en?'Fingerprint data unavailable':'指纹库不可用');
+  if (!target) return unknown(en?'Declared model outside the reference set':'声明型号未收录，不做跨库判断');
+  if (typeof text !== 'string' || !text.trim() || text.length > 16384) return unknown(en?'Response empty or too long':'回答为空或过长，无法预测');
   // Only the response, never the declared model, enters the frozen scorer.
   const { label, used, valid } = profile.identify(text);
-  if (!label) return unknown(used ? '指纹未达到识别阈值' : '未解析出可用的指纹回答');
-  const info = `预测 ${label}，声明 ${target}；有效数字 ${used}/48${valid ? '' : '（格式不完整）'}`;
+  if (!label) return unknown(en?(used?'Below recognition threshold':'No usable answers'):(used ? '指纹未达到识别阈值' : '未解析出可用的指纹回答'));
+  const info = en?`Predicted ${label}, declared ${target}; valid answers: ${used}/48${valid?'':' (incomplete format)'}`:`预测 ${label}，声明 ${target}；有效数字 ${used}/48${valid ? '' : '（格式不完整）'}`;
   const pass = label === target;
-  if (!pass && related.has(label) && related.has(target)) return unknown(`${info}；近邻型号有重叠，无法判断`);
-  return { pass, verdict: pass ? 'matched' : 'mismatch', detail: `${info}。${note}` };
+  if (!pass && related.has(label) && related.has(target)) return unknown(info+(en?'; similar models overlap':'；近邻型号有重叠，无法判断'));
+  return { pass, verdict: pass ? 'matched' : 'mismatch', detail: describe(info) };
 }
 
 function make(_seed) {

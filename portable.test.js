@@ -17,7 +17,8 @@ test('GUI helper commands run in a clean home with spaces',t=>{
   const scripts=['init.js','health.js'].flatMap(file=>Array.from(fs.readFileSync('tri-models/'+file,'utf8').matchAll(/args:\['-e',"([^"]+)"\]/g),m=>m[1]));
   assert.equal(scripts.length,3);
   for(const script of scripts){
-    const result=JSON.parse(execFileSync(process.execPath,['-e',script],{env:{...process.env,USERPROFILE:home,HOME:home},input:JSON.stringify({action:script.startsWith('import')?'status':'load'})}));
+    const result=JSON.parse(execFileSync(process.execPath,['-e',script],{env:{...process.env,USERPROFILE:home,HOME:home},input:JSON.stringify({locale:'en',action:script.startsWith('import')?'status':'load'})}));
+    assert.doesNotMatch(JSON.stringify(result),/[一-龥]/);
     assert.ok(Array.isArray(result.models));
   }
 });
