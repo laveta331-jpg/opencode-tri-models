@@ -1,0 +1,12 @@
+node_modules/
+.env*
+opencode.json*
+model-library.json*
+*.log
+*.bak
+*.tmp
+*.zip
+*.db*
+*.pem
+*.key
+.DS_Store
