@@ -4,6 +4,22 @@
 
 Open **Settings → Model Management** to manage an OpenAI-compatible gateway, look up model limits and run optional API checks. Tri Models reads the OpenCode interface language when it loads. Chinese locales use Chinese; other locales use English. Reload the plugin after changing the interface language if needed.
 
+## Screenshots
+
+These screenshots show the Chinese interface. The same controls are available in English.
+
+### Custom Models
+
+![Gateway settings, configured models, and the default model selection](docs/screenshots/custom-models.png)
+
+### Catalog Sync
+
+![Sync schedule, model ID search, and sync status for each source](docs/screenshots/catalog-sync.png)
+
+### Health Check
+
+![Model selector, test suites, and request limit for the selected checks](docs/screenshots/health-check.png)
+
 ## Installation
 
 Target environment: Windows, OpenCode Desktop 2.6.5 (GUI contract 1.22), and Node.js 24 on the desktop app’s `PATH`. No npm dependencies are required.

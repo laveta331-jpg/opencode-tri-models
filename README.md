@@ -12,6 +12,20 @@
 | 模型资料同步 | 搜索 9 个公开资料源，匹配上下文、最大输出和推理档位；默认每 7 天同步，单个来源失败时保留已有资料 |
 | 模型体检中心 | 检查连通性、流式输出、工具调用、JSON 和可选的 TraceOne 行为指纹 |
 
+## 界面预览
+
+### 自定义模型
+
+![自定义模型：配置网关、查看模型参数和切换默认模型](docs/screenshots/custom-models.png)
+
+### 模型资料同步
+
+![模型资料同步：设置同步周期、搜索模型 ID 和查看各来源的同步状态](docs/screenshots/catalog-sync.png)
+
+### 模型体检中心
+
+![模型体检中心：选择模型和体检模式，查看测试项目及请求次数上限](docs/screenshots/health-check.png)
+
 ## 安装
 
 目标环境：Windows、OpenCode Desktop 2.6.5（GUI contract 1.22）、Node.js 24。请确保桌面应用的 PATH 能找到 `node`。无需安装 npm 依赖。
